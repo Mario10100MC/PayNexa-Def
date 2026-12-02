@@ -9,7 +9,6 @@ import javafx.scene.Cursor;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
-import javafx.scene.control.CheckBox;
 import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
@@ -148,13 +147,11 @@ public class Login {
     StackPane.setAlignment(showButton, Pos.CENTER_RIGHT);
     StackPane.setMargin(showButton, new Insets(0, 11, 0, 0));
 
-    CheckBox rememberCheck = new CheckBox("Remember me");
-    rememberCheck.getStyleClass().add("remember");
     Hyperlink forgotLink = new Hyperlink("Forgot password?");
     forgotLink.getStyleClass().addAll("plain-link", "forgot-link");
     Region rowSpacer = new Region();
     HBox.setHgrow(rowSpacer, Priority.ALWAYS);
-    HBox optionsRow = new HBox(rememberCheck, rowSpacer, forgotLink);
+    HBox optionsRow = new HBox(rowSpacer, forgotLink);
     optionsRow.setAlignment(Pos.CENTER);
 
     Button loginButton = new Button("Sign in");
