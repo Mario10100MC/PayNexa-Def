@@ -1,0 +1,57 @@
+/* PayNexa welcome screen - save as src/main/resources/welcome.css */
+
+.root {
+    -fx-font-family: "Inter", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+}
+
+.welcome-root {
+    -fx-background-color: #1f3a5f;
+}
+
+.welcome-logo {
+    -fx-text-fill: white;
+    -fx-font-size: 20px;
+    -fx-font-weight: 600;
+}
+
+.welcome-eyebrow {
+    -fx-text-fill: white;
+    -fx-font-size: 9px;
+    -fx-font-weight: 600;
+}
+
+.welcome-headline {
+    -fx-text-fill: white;
+    -fx-font-size: 58px;
+    -fx-font-weight: bold;
+    -fx-line-spacing: -8px;
+}
+
+.welcome-description {
+    -fx-text-fill: #c9d4e3;
+    -fx-font-size: 14px;
+}
+
+.welcome-dash {
+    -fx-background-color: white;
+}
+
+.welcome-button {
+    -fx-background-color: #3b82f6;
+    -fx-background-radius: 6px;
+    -fx-text-fill: white;
+    -fx-font-size: 12px;
+    -fx-font-weight: 600;
+}
+
+.welcome-button:hover {
+    -fx-background-color: #2f74e6;
+}
+
+.welcome-footer {
+    -fx-text-fill: white;
+    -fx-font-size: 9px;
+    -fx-font-weight: 500;
+}

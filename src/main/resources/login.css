@@ -1,0 +1,213 @@
+/* PayNexa login - save as src/main/resources/login.css */
+
+.root {
+    -fx-font-family: "Inter", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+}
+
+.root-pane {
+    -fx-background-color: white;
+}
+
+/* ---------------- Brand panel (left) ---------------- */
+.brand-panel {
+    -fx-background-color: #1f3a5f;
+}
+
+.brand-logo {
+    -fx-text-fill: white;
+    -fx-font-size: 20px;
+    -fx-font-weight: 600;
+}
+
+.brand-eyebrow {
+    -fx-text-fill: white;
+    -fx-font-size: 8px;
+    -fx-font-weight: 600;
+}
+
+.brand-headline {
+    -fx-text-fill: white;
+    -fx-font-size: 64px;
+    -fx-font-weight: bold;
+    -fx-line-spacing: -10px;
+}
+
+.brand-subhead {
+    -fx-text-fill: white;
+    -fx-font-size: 13px;
+}
+
+.brand-dash {
+    -fx-background-color: white;
+}
+
+.brand-footer {
+    -fx-text-fill: white;
+    -fx-font-size: 9px;
+    -fx-font-weight: 500;
+}
+
+/* ---------------- Form panel (right) ---------------- */
+.form-panel {
+    -fx-background-color: white;
+}
+
+.top-text {
+    -fx-text-fill: #6b7686;
+    -fx-font-size: 10px;
+}
+
+.top-link {
+    -fx-text-fill: #1a2332;
+    -fx-font-size: 10px;
+    -fx-font-weight: 500;
+}
+
+.back-link {
+    -fx-text-fill: #6b7686;
+    -fx-font-size: 10px;
+}
+
+.role-label {
+    -fx-text-fill: #3b82f6;
+    -fx-font-size: 9px;
+    -fx-font-weight: 600;
+}
+
+.form-title {
+    -fx-text-fill: #1a2332;
+    -fx-font-size: 24px;
+    -fx-font-weight: bold;
+}
+
+.form-lead {
+    -fx-text-fill: #6b7686;
+    -fx-font-size: 10px;
+}
+
+.field-label {
+    -fx-text-fill: #1a2332;
+    -fx-font-size: 9px;
+    -fx-font-weight: 600;
+}
+
+.input {
+    -fx-background-color: white;
+    -fx-border-color: #dfe3e8;
+    -fx-border-radius: 6px;
+    -fx-background-radius: 6px;
+    -fx-pref-height: 35px;
+    -fx-min-height: 35px;
+    -fx-padding: 0 11px 0 11px;
+    -fx-font-size: 10px;
+    -fx-text-fill: #1a2332;
+    -fx-prompt-text-fill: #8a94a3;
+}
+
+.input:focused {
+    -fx-border-color: #3b82f6;
+}
+
+.password-input {
+    -fx-padding: 0 52px 0 11px;
+}
+
+.show-button {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+    -fx-text-fill: #1a2332;
+    -fx-font-size: 9px;
+    -fx-font-weight: 500;
+}
+
+/* Remember me */
+.remember {
+    -fx-text-fill: #6b7686;
+    -fx-font-size: 9px;
+}
+
+.remember .box {
+    -fx-background-color: white;
+    -fx-border-color: #8a94a3;
+    -fx-border-radius: 3px;
+    -fx-background-radius: 3px;
+    -fx-padding: 2px;
+}
+
+.remember:selected .box {
+    -fx-background-color: #3b82f6;
+    -fx-border-color: #3b82f6;
+}
+
+.remember:selected .mark {
+    -fx-background-color: white;
+}
+
+/* Links */
+.plain-link {
+    -fx-padding: 0;
+    -fx-border-color: transparent;
+    -fx-underline: false;
+    -fx-text-fill: #1a2332;
+    -fx-cursor: hand;
+}
+
+.plain-link:visited {
+    -fx-text-fill: #1a2332;
+}
+
+.plain-link:hover {
+    -fx-underline: true;
+}
+
+.back-link:visited {
+    -fx-text-fill: #6b7686;
+}
+
+.forgot-link {
+    -fx-font-size: 9px;
+    -fx-font-weight: 600;
+}
+
+/* Sign in button */
+.primary-button {
+    -fx-background-color: #3b82f6;
+    -fx-background-radius: 6px;
+    -fx-text-fill: white;
+    -fx-font-size: 10px;
+    -fx-font-weight: 600;
+    -fx-pref-height: 35px;
+    -fx-min-height: 35px;
+}
+
+.primary-button:hover {
+    -fx-background-color: #2f74e6;
+}
+
+/* Status message under the button */
+.message {
+    -fx-text-fill: #d64545;
+    -fx-font-size: 9px;
+}
+
+/* Legal + footer */
+.legal-text {
+    -fx-fill: #6b7686;
+    -fx-font-size: 8px;
+}
+
+.legal-link {
+    -fx-text-fill: #6b7686;
+    -fx-font-size: 8px;
+}
+
+.legal-link:visited {
+    -fx-text-fill: #6b7686;
+}
+
+.footer-text {
+    -fx-text-fill: #6b7686;
+    -fx-font-size: 9px;
+}

@@ -1,0 +1,131 @@
+/* PayNexa role selection - save as src/main/resources/roleselection.css */
+
+.root {
+    -fx-font-family: "Inter", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+}
+
+.root-pane {
+    -fx-background-color: white;
+}
+
+/* ---------------- Brand panel (left) ---------------- */
+.brand-panel {
+    -fx-background-color: #1f3a5f;
+}
+
+.brand-logo {
+    -fx-text-fill: white;
+    -fx-font-size: 20px;
+    -fx-font-weight: 600;
+}
+
+.brand-eyebrow {
+    -fx-text-fill: white;
+    -fx-font-size: 8px;
+    -fx-font-weight: 600;
+}
+
+.brand-headline {
+    -fx-text-fill: white;
+    -fx-font-size: 64px;
+    -fx-font-weight: bold;
+    -fx-line-spacing: -10px;
+}
+
+.brand-subhead {
+    -fx-text-fill: white;
+    -fx-font-size: 13px;
+}
+
+.brand-dash {
+    -fx-background-color: white;
+}
+
+.brand-footer {
+    -fx-text-fill: white;
+    -fx-font-size: 9px;
+    -fx-font-weight: 500;
+}
+
+/* ---------------- Form panel (right) ---------------- */
+.form-panel {
+    -fx-background-color: white;
+}
+
+.form-title {
+    -fx-text-fill: #1a2332;
+    -fx-font-size: 24px;
+    -fx-font-weight: bold;
+}
+
+.form-lead {
+    -fx-text-fill: #6b7686;
+    -fx-font-size: 10px;
+}
+
+/* Role cards */
+.role-card {
+    -fx-background-color: white;
+    -fx-border-color: #dfe3e8;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-padding: 14px 20px 14px 20px;
+}
+
+.role-card:hover {
+    -fx-border-color: #3b82f6;
+    -fx-background-color: #f5f9ff;
+}
+
+.role-card:pressed {
+    -fx-background-color: #eaf2ff;
+}
+
+.role-card-title {
+    -fx-text-fill: #1a2332;
+    -fx-font-size: 13px;
+    -fx-font-weight: 600;
+}
+
+.role-card-desc {
+    -fx-text-fill: #6b7686;
+    -fx-font-size: 10px;
+}
+
+.role-card-arrow {
+    -fx-text-fill: #3b82f6;
+    -fx-font-size: 16px;
+}
+
+/* Links */
+.plain-link {
+    -fx-padding: 0;
+    -fx-border-color: transparent;
+    -fx-underline: false;
+    -fx-text-fill: #1a2332;
+    -fx-cursor: hand;
+}
+
+.plain-link:visited {
+    -fx-text-fill: #1a2332;
+}
+
+.plain-link:hover {
+    -fx-underline: true;
+}
+
+.back-link {
+    -fx-text-fill: #6b7686;
+    -fx-font-size: 10px;
+}
+
+.back-link:visited {
+    -fx-text-fill: #6b7686;
+}
+
+.footer-text {
+    -fx-text-fill: #6b7686;
+    -fx-font-size: 9px;
+}
