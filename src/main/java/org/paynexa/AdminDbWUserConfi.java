@@ -2116,369 +2116,388 @@ static class ViewUsersPage extends VBox {
         table.getItems().setAll(repo.getEmployees());
     }
 }
-static class PayrollView extends VBox {
+    static class PayrollView extends VBox {
 
-    private final ComboBox<employeeDB.EmployeeRecord> employeeBox =
-            new ComboBox<>();
+        private final ComboBox<employeeDB.EmployeeRecord> employeeBox = new ComboBox<>();
+        private final DatePicker startDate = new DatePicker();
+        private final DatePicker endDate = new DatePicker();
+        private final TextField basicSalary = new TextField();
 
-    private final DatePicker startDate = new DatePicker();
-    private final DatePicker endDate = new DatePicker();
+        private final VBox allowanceRowsBox = new VBox(8);
+        private final VBox deductionRowsBox = new VBox(8);
 
-    private final TextField basicSalary = new TextField();
-    private final TextField allowances = new TextField();
-    private final TextField deductions = new TextField();
+        private final java.util.List<ItemRow> allowanceRows = new java.util.ArrayList<>();
+        private final java.util.List<ItemRow> deductionRows = new java.util.ArrayList<>();
 
-    private final Label grossValue =
-            Theme.label("₱0.00", 18, Theme.NAVY, true);
+        private final Label totalAllowanceLabel = Theme.label("₱0.00", 15, Theme.NAVY, true);
+        private final Label totalDeductionLabel = Theme.label("₱0.00", 15, Theme.ERROR, true);
+        private final Label grossValue = Theme.label("₱0.00", 18, Theme.NAVY, true);
+        private final Label netValue = Theme.label("₱0.00", 18, Theme.NAVY, true);
 
-    private final Label netValue =
-            Theme.label("₱0.00", 18, Theme.NAVY, true);
+        private final TableView<PayrollDB.CategoryExtreme> extremesTable = new TableView<>();
+        private final TableView<PayrollDB.PayrollRecord> table = new TableView<>();
 
-    private final TableView<PayrollDB.PayrollRecord> table =
-            new TableView<>();
+        private static class ItemRow {
+            final ComboBox<String> nameBox = new ComboBox<>();
+            final TextField amountField = new TextField();
+            final HBox container;
 
-    PayrollView() {
+            ItemRow(java.util.List<String> presets, Runnable onChange, java.util.function.Consumer<ItemRow> onRemove){
+                nameBox.getItems().addAll(presets);
+                nameBox.setEditable(true);
+                nameBox.setPromptText("Item description");
+                nameBox.setPrefWidth(240);
+                Theme.styleField(nameBox);
 
-        Label heading = Theme.label(
-                "Payroll Management", 26, Theme.NAVY, true);
+                amountField.setPromptText("Amount (₱)");
+                amountField.setPrefWidth(150);
+                Theme.styleField(amountField);
 
-        Label subtitle = Theme.label(
-                "Generate and manage employee payroll records.",
+                Button removeBtn = Theme.button("✕", Theme.Kind.DANGER);
+                removeBtn.setStyle(removeBtn.getStyle() + "-fx-padding: 8 12;");
+
+                nameBox.getEditor().textProperty().addListener((o, a, b) -> onChange.run());
+                amountField.textProperty().addListener((o, a, b) -> onChange.run());
+                removeBtn.setOnAction(e -> onRemove.accept(this));
+
+                container = new HBox(10, nameBox, amountField, removeBtn);
+                container.setAlignment(Pos.CENTER_LEFT);
+            }
+        }
+
+        PayrollView() {
+            Label heading = Theme.label("Payroll Management", 26, Theme.NAVY, true);
+            Label subtitle = Theme.label(
+                "Generate itemized employee payroll and inspect compensation extremes across categories.",
                 13, Theme.MUTED, false);
 
-        employeeBox.setItems(
-                FXCollections.observableArrayList(
-                        employeeDB.getAllEmployees()));
+            employeeBox.setItems(FXCollections.observableArrayList(employeeDB.getAllEmployees()));
+            employeeBox.setPromptText("Select employee");
+            employeeBox.setMaxWidth(Double.MAX_VALUE);
+            employeeBox.setConverter(new StringConverter<>() {
+                @Override
+                public String toString(employeeDB.EmployeeRecord employee) {
+                    return employee == null ? "" : employee.fullName() + " (" + employee.employeeId() + ")";
+                }
 
-        employeeBox.setPromptText("Select employee");
-        employeeBox.setMaxWidth(Double.MAX_VALUE);
+                @Override
+                public employeeDB.EmployeeRecord fromString(String text) {
+                    return null;
+                }
+            });
 
-        employeeBox.setConverter(new StringConverter<>() {
-            @Override
-            public String toString(employeeDB.EmployeeRecord employee) {
-                return employee == null ? "" :
-                        employee.fullName() + " (" +
-                        employee.employeeId() + ")";
+            startDate.setPromptText("Pay period start");
+            endDate.setPromptText("Pay period end");
+            startDate.setMaxWidth(Double.MAX_VALUE);
+            endDate.setMaxWidth(Double.MAX_VALUE);
+
+            basicSalary.setPromptText("Enter basic salary");
+            Theme.styleField(basicSalary);
+            basicSalary.textProperty().addListener((o, a, b) -> updateTotals());
+
+            GridPane baseForm = Theme.twoColumnGrid(16, 14);
+            baseForm.add(field("Employee *", employeeBox), 0, 0, 2, 1);
+            baseForm.add(field("Pay Period Start *", startDate), 0, 1);
+            baseForm.add(field("Pay Period End *", endDate), 1, 1);
+            baseForm.add(field("Basic Salary (₱) *", basicSalary), 0, 2, 2, 1);
+
+            // Dynamic Allowances Section
+            Button addAllowanceBtn = Theme.button("+ Add Allowance", Theme.Kind.SECONDARY);
+            addAllowanceBtn.setOnAction(e -> addAllowanceRow("", ""));
+            VBox allowanceSection = new VBox(10,
+                                             new HBox(12, Theme.label("Allowances", 15, Theme.NAVY, true), Theme.spacer(), addAllowanceBtn),
+                                             allowanceRowsBox);
+            allowanceSection.setPadding(new Insets(14));
+            allowanceSection.setStyle("-fx-background-color: #F8F9FD; -fx-background-radius: 8; -fx-border-color: #E3E6EF; -fx-border-radius: 8;");
+
+            // Dynamic Deductions Section
+            Button addDeductionBtn = Theme.button("+ Add Deduction", Theme.Kind.SECONDARY);
+            addDeductionBtn.setOnAction(e -> addDeductionRow("", ""));
+            VBox deductionSection = new VBox(10,
+                                             new HBox(12, Theme.label("Deductions", 15, Theme.NAVY, true), Theme.spacer(), addDeductionBtn),
+                                             deductionRowsBox);
+            deductionSection.setPadding(new Insets(14));
+            deductionSection.setStyle("-fx-background-color: #FDF8F8; -fx-background-radius: 8; -fx-border-color: #EFE3E3; -fx-border-radius: 8;");
+
+            HBox totals = new HBox(32,
+                                   new VBox(4, Theme.label("Total Allowances", 12, Theme.MUTED, false), totalAllowanceLabel),
+                                   new VBox(4, Theme.label("Total Deductions", 12, Theme.MUTED, false), totalDeductionLabel),
+                                   new VBox(4, Theme.label("Gross Pay", 12, Theme.MUTED, false), grossValue),
+                                   new VBox(4, Theme.label("Net Pay", 12, Theme.MUTED, false), netValue));
+
+            Button generate = Theme.button("Generate Payroll", Theme.Kind.PRIMARY);
+            Button clear = Theme.button("Clear Form", Theme.Kind.SECONDARY);
+            generate.setOnAction(e -> generatePayroll());
+            clear.setOnAction(e -> clearForm());
+
+            VBox formCard = new VBox(16,
+                                     Theme.label("Generate Employee Payroll", 18, Theme.NAVY, true),
+                                     baseForm,
+                                     allowanceSection,
+                                     deductionSection,
+                                     totals,
+                                     Theme.buttonRow(generate, clear));
+            formCard.setPadding(new Insets(22));
+            formCard.setStyle(Theme.CARD);
+
+            // Compensation Extremes Card
+            setupExtremesTable();
+            VBox extremesCard = new VBox(12,
+                                         Theme.label("Compensation High & Low by Category", 18, Theme.NAVY, true),
+                                         Theme.label("Automatically checks the highest and lowest recorded amounts per payroll category.", 12.5, Theme.MUTED, false),
+                                         extremesTable);
+            extremesCard.setPadding(new Insets(22));
+            extremesCard.setStyle(Theme.CARD);
+
+            // Payroll Records Card
+            setupTable();
+            Button viewItemsBtn = Theme.button("View Item Breakdown", Theme.Kind.SECONDARY);
+            Button refreshBtn = Theme.button("Refresh Records", Theme.Kind.PRIMARY);
+            Button deleteBtn = Theme.button("Delete Selected", Theme.Kind.DANGER);
+
+            viewItemsBtn.setOnAction(e -> viewSelectedBreakdown());
+            refreshBtn.setOnAction(e -> refresh());
+            deleteBtn.setOnAction(e -> deleteSelected());
+
+            VBox recordsCard = new VBox(15,
+                                        Theme.label("Payroll Records", 18, Theme.NAVY, true),
+                                        table,
+                                        Theme.buttonRow(viewItemsBtn, refreshBtn, deleteBtn));
+            recordsCard.setPadding(new Insets(22));
+            recordsCard.setStyle(Theme.CARD);
+
+            VBox content = new VBox(18, heading, subtitle, formCard, extremesCard, recordsCard);
+            content.setPadding(new Insets(5));
+
+            ScrollPane scrollPane = new ScrollPane(content);
+            scrollPane.setFitToWidth(true);
+            scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+            scrollPane.setStyle("-fx-background: " + Theme.BG + "; -fx-background-color: transparent;");
+
+            setSpacing(18);
+            setPadding(new Insets(28));
+            setStyle("-fx-background-color: " + Theme.BG + ";");
+            getChildren().add(scrollPane);
+            VBox.setVgrow(scrollPane, Priority.ALWAYS);
+
+            // Start with 1 blank row each
+            addAllowanceRow("Transportation Allowance", "");
+            addDeductionRow("SSS Contribution", "");
+            refresh();
+        }
+
+        private void addAllowanceRow(String defaultName, String defaultAmount) {
+            java.util.List<String> presets = java.util.List.of(
+                "Transportation Allowance", "Meal Allowance", "Rice Subsidy",
+                "Clothing Allowance", "Overtime Pay", "Performance Bonus"
+            );
+            ItemRow row = new ItemRow(presets, this::updateTotals, r -> {
+                allowanceRows.remove(r);
+                allowanceRowsBox.getChildren().remove(r.container);
+                updateTotals();
+            });
+            row.nameBox.getEditor().setText(defaultName);
+            row.amountField.setText(defaultAmount);
+            allowanceRows.add(row);
+            allowanceRowsBox.getChildren().add(row.container);
+        }
+
+        private void addDeductionRow(String defaultName, String defaultAmount) {
+            List<String> presets = List.of(
+                "SSS Contribution", "PhilHealth", "Pag-IBIG Fund",
+                "Withholding Tax", "Late / Undertime", "Cash Advance / Loan"
+            );
+            ItemRow row = new ItemRow(presets, this::updateTotals, r -> {
+                deductionRows.remove(r);
+                deductionRowsBox.getChildren().remove(r.container);
+                updateTotals();
+            });
+            row.nameBox.getEditor().setText(defaultName);
+            row.amountField.setText(defaultAmount);
+            deductionRows.add(row);
+            deductionRowsBox.getChildren().add(row.container);
+        }
+        private static VBox field(String label, Control control) {
+            return new VBox(7, Theme.label(label, 13, Theme.NAVY, true), control);
+        }
+        private void updateTotals() {
+            try {
+                double basic = parseAmount(basicSalary.getText());
+                double totalAllow = sumRows(allowanceRows);
+                double totalDeduct = sumRows(deductionRows);
+                double gross = basic + totalAllow;
+                double net = gross - totalDeduct;
+                totalAllowanceLabel.setText(String.format("₱%,.2f", totalAllow));
+                totalDeductionLabel.setText(String.format("₱%,.2f", totalDeduct));
+                grossValue.setText(String.format("₱%,.2f", gross));
+                netValue.setText(String.format("₱%,.2f", net));
+            } catch (NumberFormatException ex) {
+                totalAllowanceLabel.setText("₱0.00");
+                totalDeductionLabel.setText("₱0.00");
+                grossValue.setText("₱0.00");
+                netValue.setText("₱0.00");
             }
-
-            @Override
-            public employeeDB.EmployeeRecord fromString(String text) {
-                return null;
+        }
+        private double sumRows(java.util.List<ItemRow> rows) {
+            double sum = 0;
+            for (ItemRow r : rows) {
+                sum += parseAmount(r.amountField.getText());
             }
-        });
-
-        startDate.setPromptText("Pay period start");
-        endDate.setPromptText("Pay period end");
-
-        basicSalary.setPromptText("Enter basic salary");
-        allowances.setPromptText("Enter allowances (optional)");
-        deductions.setPromptText("Enter deductions (optional)");
-
-        for (TextField field :
-                Arrays.asList(basicSalary, allowances, deductions)) {
-            Theme.styleField(field);
+            return sum;
         }
-
-        startDate.setMaxWidth(Double.MAX_VALUE);
-        endDate.setMaxWidth(Double.MAX_VALUE);
-
-        GridPane form = Theme.twoColumnGrid(16, 14);
-
-        form.add(field("Employee *", employeeBox), 0, 0, 2, 1);
-        form.add(field("Pay Period Start *", startDate), 0, 1);
-        form.add(field("Pay Period End *", endDate), 1, 1);
-        form.add(field("Basic Salary (₱) *", basicSalary), 0, 2);
-        form.add(field("Allowances (₱)", allowances), 1, 2);
-        form.add(field("Deductions (₱)", deductions), 0, 3);
-
-        HBox totals = new HBox(35,
-                new VBox(5,
-                        Theme.label("Gross Pay", 12, Theme.MUTED, false),
-                        grossValue),
-                new VBox(5,
-                        Theme.label("Net Pay", 12, Theme.MUTED, false),
-                        netValue));
-
-        Button generate = Theme.button(
-                "Generate Payroll", Theme.Kind.PRIMARY);
-
-        Button clear = Theme.button(
-                "Clear Form", Theme.Kind.SECONDARY);
-
-        generate.setOnAction(e -> generatePayroll());
-        clear.setOnAction(e -> clearForm());
-
-        basicSalary.textProperty().addListener(
-                (o, a, b) -> updateTotals());
-
-        allowances.textProperty().addListener(
-                (o, a, b) -> updateTotals());
-
-        deductions.textProperty().addListener(
-                (o, a, b) -> updateTotals());
-
-        HBox actions = Theme.buttonRow(generate, clear);
-
-        VBox formCard = new VBox(16,
-                Theme.label("Generate Employee Payroll",
-                        18, Theme.NAVY, true),
-                form,
-                totals,
-                actions);
-
-        formCard.setPadding(new Insets(22));
-        formCard.setStyle(Theme.CARD);
-
-        setupTable();
-
-        Button refresh = Theme.button(
-                "Refresh Records", Theme.Kind.PRIMARY);
-
-        Button delete = Theme.button(
-                "Delete Selected", Theme.Kind.DANGER);
-
-        refresh.setOnAction(e -> refresh());
-        delete.setOnAction(e -> deleteSelected());
-
-        VBox recordsCard = new VBox(15,
-                Theme.label("Payroll Records",
-                        18, Theme.NAVY, true),
-                table,
-                Theme.buttonRow(refresh, delete));
-
-        recordsCard.setPadding(new Insets(22));
-        recordsCard.setStyle(Theme.CARD);
-
-        setSpacing(18);
-setPadding(new Insets(28));
-setStyle("-fx-background-color: " + Theme.BG + ";");
-
-// Main content
-VBox content = new VBox(18,
-        heading,
-        subtitle,
-        formCard,
-        recordsCard
-);
-
-content.setPadding(new Insets(5));
-
-// Scroll window
-ScrollPane scrollPane = new ScrollPane(content);
-
-scrollPane.setFitToWidth(true);
-scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
-
-scrollPane.setStyle(
-        "-fx-background: " + Theme.BG +
-        "; -fx-background-color: transparent;"
-);
-
-// Allow scrolling to occupy available space
-getChildren().add(scrollPane);
-VBox.setVgrow(scrollPane, Priority.ALWAYS);
-
-refresh();
-    }
-
-    private static VBox field(String label, Control control) {
-        return new VBox(7,
-                Theme.label(label, 13, Theme.NAVY, true),
-                control);
-    }
-
-    private void updateTotals() {
-        try {
-            double basic = parseAmount(basicSalary.getText());
-            double allowance = parseAmount(allowances.getText());
-            double deduction = parseAmount(deductions.getText());
-
-            double gross = basic + allowance;
-            double net = gross - deduction;
-
-            grossValue.setText(String.format("₱%,.2f", gross));
-            netValue.setText(String.format("₱%,.2f", net));
-
-        } catch (NumberFormatException ex) {
-            grossValue.setText("₱0.00");
-            netValue.setText("₱0.00");
-        }
-    }
-
-    private double parseAmount(String text) {
-        if (text == null || text.isBlank()) return 0;
-        double value = Double.parseDouble(text.trim());
-        if (!Double.isFinite(value) || value < 0) {
-            throw new NumberFormatException();
-        }
-        return value;
-    }
-
-    private void setupTable() {
-
-        TableColumn<PayrollDB.PayrollRecord, String> id =
-                new TableColumn<>("Employee ID");
-        id.setCellValueFactory(data ->
-                new javafx.beans.property.ReadOnlyStringWrapper(
-                        data.getValue().employeeId()));
-
-        TableColumn<PayrollDB.PayrollRecord, String> name =
-                new TableColumn<>("Employee");
-        name.setCellValueFactory(data ->
-                new javafx.beans.property.ReadOnlyStringWrapper(
-                        data.getValue().employeeName()));
-
-        TableColumn<PayrollDB.PayrollRecord, String> period =
-                new TableColumn<>("Pay Period");
-        period.setCellValueFactory(data ->
-                new javafx.beans.property.ReadOnlyStringWrapper(
-                        data.getValue().payPeriodStart() + " to " +
-                        data.getValue().payPeriodEnd()));
-
-        TableColumn<PayrollDB.PayrollRecord, String> gross =
-                moneyColumn("Gross Pay",
-                        PayrollDB.PayrollRecord::grossPay);
-
-        TableColumn<PayrollDB.PayrollRecord, String> net =
-                moneyColumn("Net Pay",
-                        PayrollDB.PayrollRecord::netPay);
-
-        table.getColumns().addAll(id, name, period, gross, net);
-
-        table.setColumnResizePolicy(
-                TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
-
-        table.setPrefHeight(350);
-    }
-
-    private TableColumn<PayrollDB.PayrollRecord, String> moneyColumn(
-            String title,
-            java.util.function.ToDoubleFunction<PayrollDB.PayrollRecord> getter) {
-
-        TableColumn<PayrollDB.PayrollRecord, String> column =
-                new TableColumn<>(title);
-
-        column.setCellValueFactory(data ->
-                new javafx.beans.property.ReadOnlyStringWrapper(
-                        String.format("₱%,.2f", getter.applyAsDouble(
-                                data.getValue()))));
-
-        return column;
-    }
-
-    void refresh() {
-        employeeBox.setItems(
-                FXCollections.observableArrayList(
-                        employeeDB.getAllEmployees()));
-
-        table.getItems().setAll(PayrollDB.getAllPayroll());
-    }
-
-    private void generatePayroll() {
-
-        employeeDB.EmployeeRecord employee =
-                employeeBox.getValue();
-
-        if (employee == null) {
-            UserDialogs.error(getScene().getWindow(),
-                    "Missing Employee",
-                    "Please select an employee.");
-            return;
-        }
-
-        if (startDate.getValue() == null ||
-                endDate.getValue() == null) {
-            UserDialogs.error(getScene().getWindow(),
-                    "Missing Pay Period",
-                    "Please select both pay period dates.");
-            return;
-        }
-
-        if (endDate.getValue().isBefore(startDate.getValue())) {
-            UserDialogs.error(getScene().getWindow(),
-                    "Invalid Pay Period",
-                    "The end date cannot be before the start date.");
-            return;
-        }
-
-        try {
-            double basic = parseAmount(basicSalary.getText());
-            double allowance = parseAmount(allowances.getText());
-            double deduction = parseAmount(deductions.getText());
-
-            if (basic <= 0) {
+        private double parseAmount(String text) {
+            if (text == null || text.isBlank()) return 0;
+            double value = Double.parseDouble(text.trim());
+            if (!Double.isFinite(value) || value < 0) {
                 throw new NumberFormatException();
             }
-
-            boolean saved = PayrollDB.addPayroll(
+            return value;
+        }
+        private void setupExtremesTable() {
+            TableColumn<PayrollDB.CategoryExtreme, String> catCol = new TableColumn<>("Payroll Category");
+            catCol.setCellValueFactory(d -> new javafx.beans.property.ReadOnlyStringWrapper(d.getValue().category()));
+            TableColumn<PayrollDB.CategoryExtreme, String> highCol = new TableColumn<>("Highest Amount");
+            highCol.setCellValueFactory(d -> new javafx.beans.property.ReadOnlyStringWrapper(
+                String.format("₱%,.2f (%s)", d.getValue().highestAmount(), d.getValue().highestEmployee())));
+            TableColumn<PayrollDB.CategoryExtreme, String> lowCol = new TableColumn<>("Lowest Amount");
+            lowCol.setCellValueFactory(d -> new javafx.beans.property.ReadOnlyStringWrapper(
+                String.format("₱%,.2f (%s)", d.getValue().lowestAmount(), d.getValue().lowestEmployee())));
+            extremesTable.getColumns().addAll(catCol, highCol, lowCol);
+            extremesTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+            extremesTable.setPrefHeight(195);
+        }
+        private void setupTable() {
+            TableColumn<PayrollDB.PayrollRecord, String> id = new TableColumn<>("Employee ID");
+            id.setCellValueFactory(d -> new javafx.beans.property.ReadOnlyStringWrapper(d.getValue().employeeId()));
+            TableColumn<PayrollDB.PayrollRecord, String> name = new TableColumn<>("Employee");
+            name.setCellValueFactory(d -> new javafx.beans.property.ReadOnlyStringWrapper(d.getValue().employeeName()));
+            TableColumn<PayrollDB.PayrollRecord, String> period = new TableColumn<>("Pay Period");
+            period.setCellValueFactory(d -> new javafx.beans.property.ReadOnlyStringWrapper(
+                d.getValue().payPeriodStart() + " to " + d.getValue().payPeriodEnd()));
+            TableColumn<PayrollDB.PayrollRecord, String> allow = moneyColumn("Allowances", PayrollDB.PayrollRecord::allowances);
+            TableColumn<PayrollDB.PayrollRecord, String> deduct = moneyColumn("Deductions", PayrollDB.PayrollRecord::deductions);
+            TableColumn<PayrollDB.PayrollRecord, String> gross = moneyColumn("Gross Pay", PayrollDB.PayrollRecord::grossPay);
+            TableColumn<PayrollDB.PayrollRecord, String> net = moneyColumn("Net Pay", PayrollDB.PayrollRecord::netPay);
+            table.getColumns().addAll(id, name, period, allow, deduct, gross, net);
+            table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+            table.setPrefHeight(300);
+        }
+        private TableColumn<PayrollDB.PayrollRecord, String> moneyColumn(
+            String title, java.util.function.ToDoubleFunction<PayrollDB.PayrollRecord> getter) {
+            TableColumn<PayrollDB.PayrollRecord, String> column = new TableColumn<>(title);
+            column.setCellValueFactory(data -> new javafx.beans.property.ReadOnlyStringWrapper(
+                String.format("₱%,.2f", getter.applyAsDouble(data.getValue()))));
+            return column;
+        }
+        void refresh() {
+            employeeBox.setItems(FXCollections.observableArrayList(employeeDB.getAllEmployees()));
+            table.getItems().setAll(PayrollDB.getAllPayroll());
+            extremesTable.getItems().setAll(PayrollDB.getCompensationExtremes());
+        }
+        private void generatePayroll() {
+            employeeDB.EmployeeRecord employee = employeeBox.getValue();
+            if (employee == null) {
+                UserDialogs.error(getScene().getWindow(), "Missing Employee", "Please select an employee.");
+                return;
+            }
+            if (startDate.getValue() == null || endDate.getValue() == null) {
+                UserDialogs.error(getScene().getWindow(), "Missing Pay Period", "Please select both pay period dates.");
+                return;
+            }
+            if (endDate.getValue().isBefore(startDate.getValue())) {
+                UserDialogs.error(getScene().getWindow(), "Invalid Pay Period", "The end date cannot be before the start date.");
+                return;
+            }
+            try {
+                double basic = parseAmount(basicSalary.getText());
+                if (basic <= 0) throw new NumberFormatException();
+                java.util.List<PayrollDB.PayrollItem> items = new java.util.ArrayList<>();
+                for (ItemRow row : allowanceRows) {
+                    double amt = parseAmount(row.amountField.getText());
+                    String desc = row.nameBox.getEditor().getText().trim();
+                    if (amt > 0) {
+                        if (desc.isEmpty()) desc = "General Allowance";
+                        items.add(new PayrollDB.PayrollItem(0, 0, "ALLOWANCE", desc, amt));
+                    }
+                }
+                for (ItemRow row : deductionRows) {
+                    double amt = parseAmount(row.amountField.getText());
+                    String desc = row.nameBox.getEditor().getText().trim();
+                    if (amt > 0) {
+                        if (desc.isEmpty()) desc = "General Deduction";
+                        items.add(new PayrollDB.PayrollItem(0, 0, "DEDUCTION", desc, amt));
+                    }
+                }
+                boolean saved = PayrollDB.addPayrollWithItems(
                     employee.employeeId(),
                     startDate.getValue().toString(),
                     endDate.getValue().toString(),
-                    basic, allowance, deduction);
-
-            if (!saved) {
-                UserDialogs.error(getScene().getWindow(),
-                        "Payroll Not Saved",
-                        "The payroll could not be saved. Check the amounts, "
-                        + "make sure net pay is not negative, and check that "
-                        + "this employee does not already have payroll "
-                        + "for this period.");
+                    basic,
+                    items
+                );
+                if (!saved) {
+                    UserDialogs.error(getScene().getWindow(), "Payroll Not Saved",
+                                      "Could not save payroll. Ensure net pay is not negative and no duplicate pay period exists for this employee.");
+                    return;
+                }
+                UserDialogs.info(getScene().getWindow(), "Payroll Generated",
+                                 "Itemized payroll for " + employee.fullName() + " was generated successfully.");
+                clearForm();
+                refresh();
+            } catch (NumberFormatException ex) {
+                UserDialogs.error(getScene().getWindow(), "Invalid Amount",
+                                  "Enter valid positive numbers for basic salary, allowances, and deductions.");
+            }
+        }
+        private void viewSelectedBreakdown() {
+            PayrollDB.PayrollRecord selected = table.getSelectionModel().getSelectedItem();
+            if (selected == null) {
+                UserDialogs.error(getScene().getWindow(), "No Record Selected", "Select a payroll record to view its items.");
                 return;
             }
-
-            UserDialogs.info(getScene().getWindow(),
-                    "Payroll Generated",
-                    "Payroll for " + employee.fullName()
-                    + " was generated successfully.");
-
-            clearForm();
-            refresh();
-
-        } catch (NumberFormatException ex) {
-            UserDialogs.error(getScene().getWindow(),
-                    "Invalid Amount",
-                    "Enter valid positive numbers for the salary and amounts.");
+            StringBuilder sb = new StringBuilder();
+            sb.append("Employee: ").append(selected.employeeName()).append(" (").append(selected.employeeId()).append(")\n");
+            sb.append("Period: ").append(selected.payPeriodStart()).append(" to ").append(selected.payPeriodEnd()).append("\n");
+            sb.append(String.format("Basic Salary: ₱%,.2f\n\n", selected.basicSalary()));
+            sb.append("--- ALLOWANCES ---\n");
+            selected.items().stream().filter(i -> "ALLOWANCE".equals(i.type()))
+                .forEach(i -> sb.append(String.format("• %s: ₱%,.2f\n", i.name(), i.amount())));
+            sb.append(String.format("Total Allowances: ₱%,.2f\n\n", selected.allowances()));
+            sb.append("--- DEDUCTIONS ---\n");
+            selected.items().stream().filter(i -> "DEDUCTION".equals(i.type()))
+                .forEach(i -> sb.append(String.format("• %s: ₱%,.2f\n", i.name(), i.amount())));
+            sb.append(String.format("Total Deductions: ₱%,.2f\n\n", selected.deductions()));
+            sb.append(String.format("GROSS PAY: ₱%,.2f\nNET PAY: ₱%,.2f", selected.grossPay(), selected.netPay()));
+            UserDialogs.info(getScene().getWindow(), "Payroll Item Breakdown", sb.toString());
         }
-    }
-
-    private void deleteSelected() {
-
-        PayrollDB.PayrollRecord selected =
-                table.getSelectionModel().getSelectedItem();
-
-        if (selected == null) {
-            UserDialogs.error(getScene().getWindow(),
-                    "No Record Selected",
-                    "Please select a payroll record first.");
-            return;
-        }
-
-        boolean confirmed = UserDialogs.confirm(
+        private void deleteSelected() {
+            PayrollDB.PayrollRecord selected = table.getSelectionModel().getSelectedItem();
+            if (selected == null) {
+                UserDialogs.error(getScene().getWindow(), "No Record Selected", "Please select a payroll record first.");
+                return;
+            }
+            boolean confirmed = UserDialogs.confirm(
                 getScene().getWindow(),
                 "Delete Payroll",
-                "Are you sure you want to delete this payroll record?",
+                "Are you sure you want to delete this payroll record and its itemized entries?",
                 "Delete");
-
-        if (!confirmed) return;
-
-        PayrollDB.deletePayroll(selected.id());
-        refresh();
-
-        UserDialogs.info(getScene().getWindow(),
-                "Payroll Deleted",
-                "The payroll record was deleted successfully.");
+            if (!confirmed) return;
+            PayrollDB.deletePayroll(selected.id());
+            refresh();
+            UserDialogs.info(getScene().getWindow(), "Payroll Deleted", "The payroll record was deleted successfully.");
         }
-
-    private void clearForm() {
-        employeeBox.setValue(null);
-        startDate.setValue(null);
-        endDate.setValue(null);
-        basicSalary.clear();
-        allowances.clear();
-        deductions.clear();
-        updateTotals();
+        private void clearForm() {
+            employeeBox.setValue(null);
+            startDate.setValue(null);
+            endDate.setValue(null);
+            basicSalary.clear();
+            allowanceRows.clear();
+            allowanceRowsBox.getChildren().clear();
+            deductionRows.clear();
+            deductionRowsBox.getChildren().clear();
+            addAllowanceRow("Transportation Allowance", "");
+            addDeductionRow("SSS Contribution", "");
+            updateTotals();
         }
     }
-
 }
